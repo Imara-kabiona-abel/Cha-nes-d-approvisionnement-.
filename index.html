@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceMed v2 — registre de stock vérifiable ancré sur Cardano (Preprod)</title>
+<meta name="description" content="Prototype de recherche : registre de stock hors ligne, racine de Merkle ancrée sur le testnet Cardano Preprod. Données fictives uniquement.">
+<style>
+:root{--ink:#14212B;--bg:#F4F6F5;--card:#fff;--line:#D8DFDC;--mut:#5C6B66;--brand:#0B6E5C;--brand2:#084F42;--warn:#B45309;--bad:#B3261E;--ok:#16794C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:980px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:#fff;padding:18px 0}header h1{font-size:1.35rem}header p{color:#b9c7c1;font-size:.88rem}
+.demo{background:#FFF4D6;border-bottom:2px solid #E0B100;padding:9px 0;font-size:.85rem}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 12px}
+nav button{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:8px;font:600 .88rem inherit;cursor:pointer;color:var(--ink)}
+nav button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+h2{font-size:1.1rem;margin-bottom:10px}h3{font-size:.95rem;margin:16px 0 6px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;font-weight:600;color:var(--mut)}
+input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff}
+.b{border:0;background:var(--brand);color:#fff;padding:10px 16px;border-radius:8px;font:700 .88rem inherit;cursor:pointer}
+.b:hover{background:var(--brand2)}.b:disabled{opacity:.5;cursor:wait}.b.s{background:#fff;color:var(--ink);border:1px solid var(--line)}.b.d{background:var(--bad)}.b.sm{padding:6px 10px;font-size:.78rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:flex-end}
+table{width:100%;border-collapse:collapse;font-size:.82rem}.t{overflow-x:auto}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.m{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;word-break:break-all}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700}
+.ok{background:#DDF3E8;color:var(--ok)}.wn{background:#FDEBD0;color:var(--warn)}.bd{background:#FADBD8;color:var(--bad)}
+.box{background:#EEF3F1;border-radius:8px;padding:10px;margin-top:8px;font-size:.88rem}
+pre{background:#101820;color:#d7f5ea;padding:12px;border-radius:8px;overflow:auto;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
+.lim li{margin:6px 0 6px 18px;color:#33423c}.hid{display:none}.mut{color:var(--mut);font-size:.88rem}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:.9rem}
+footer{padding:20px 0 40px;color:var(--mut);font-size:.8rem}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>TraceMed v2</h1><p>Registre de stock vérifiable, ancré sur le testnet Cardano Preprod — prototype de recherche</p></div></header>
+<div class="demo"><div class="w"><b>Prototype de démonstration, réseau de TEST uniquement.</b> Données stockées dans ce navigateur. N'y saisissez <b>aucune donnée réelle</b> de stock, d'organisation ou de patient. Ne connectez jamais un portefeuille du réseau principal (mainnet) : il sera refusé.</div></div>
+
+<main class="w">
+<nav id="tabs" role="tablist"></nav>
+
+<section id="p-saisir" class="card">
+  <h2>Enregistrer un mouvement</h2>
+  <form id="f">
+    <div class="g">
+      <label>Type<select id="type"><option value="R">Réception (+)</option><option value="S">Sortie vers un centre (−)</option><option value="P">Perte / péremption (−)</option><option value="A">Ajustement d'inventaire (+/−)</option></select></label>
+      <label>Produit<input id="prod" list="pl" required maxlength="80" placeholder="ex. SRO (sachet)"><datalist id="pl"><option value="Amoxicilline 500 mg (boîte)"><option value="Paracétamol 500 mg (boîte)"><option value="SRO (sachet)"><option value="Ringer lactate 500 ml"><option value="Test rapide paludisme (boîte)"></datalist></label>
+      <label>N° de lot<input id="lot" required maxlength="40" placeholder="ex. LOT-0001"></label>
+      <label>Date de péremption<input id="exp" type="date"></label>
+      <label>Quantité (entier)<input id="qte" type="number" step="1" required placeholder="ex. 120"></label>
+      <label>Provenance<input id="de" maxlength="80" placeholder="ex. Centrale (fictive)"></label>
+      <label>Destination<input id="vers" maxlength="80" placeholder="ex. Centre de santé A (fictif)"></label>
+      <label>Code de l'agent<input id="aut" required maxlength="12" placeholder="ex. AG-07"></label>
+    </div>
+    <label style="margin-top:10px">Note (facultatif)<input id="note" maxlength="140"></label>
+    <div class="row"><button class="b" type="submit">Ajouter au registre</button><button class="b s" type="button" id="demoBtn">Charger des données fictives</button></div>
+    <p id="msg" style="margin-top:8px;font-size:.85rem" role="status"></p>
+  </form>
+</section>
+
+<section id="p-stock" class="card hid"><h2>Stock calculé par produit et par lot</h2><div class="t" id="stock"></div></section>
+
+<section id="p-reg" class="card hid"><h2>Registre (ajout seul)</h2><div class="t" id="reg"></div>
+  <div class="row"><button class="b s" id="exp-json">Exporter (JSON)</button><label class="b s" style="flex-direction:row;cursor:pointer;color:var(--ink)">Importer<input type="file" id="imp" accept=".json" hidden></label><button class="b d" id="clear">Tout effacer</button></div>
+  <p class="mut" style="margin-top:8px">Exportez avant d'effacer : le stockage du navigateur peut être vidé par l'appareil.</p></section>
+
+<section id="p-int" class="card hid">
+  <h2>1. Intégrité locale</h2>
+  <p class="mut">La chaîne de hachage détecte la modification d'une ligne. <b>Elle ne suffit pas</b> : quelqu'un qui contrôle l'appareil peut supprimer les dernières lignes ou tout réécrire et recalculer les empreintes. Seule une ancre publique permet de le détecter (section 3).</p>
+  <div class="row"><button class="b" id="vf">Vérifier la chaîne</button><button class="b s" id="tamper">Simuler une falsification</button><button class="b s" id="del">Simuler une suppression</button></div>
+  <div id="vres" class="box hid"></div>
+
+  <h2 style="margin-top:22px">2. Ancrer sur Cardano Preprod</h2>
+  <p class="mut">Une transaction de test écrit la racine de Merkle (64 caractères) dans ses métadonnées. Les données du registre ne quittent jamais l'appareil.</p>
+  <div class="g" style="margin-top:8px">
+    <label>Portefeuille (CIP-30)<select id="wsel"></select></label>
+    <label>Clé Blockfrost <i>Preprod</i> (session uniquement)<input id="bfkey" type="password" autocomplete="off" placeholder="preprodXXXXXXXX"></label>
+  </div>
+  <div class="row"><button class="b s" id="wcon">Connecter le portefeuille</button><button class="b" id="anchor">Ancrer le registre maintenant</button></div>
+  <p id="cstat" class="mut" style="margin-top:8px" role="status"></p>
+  <details><summary>Mode manuel (sans portefeuille dans le navigateur)</summary>
+    <div class="row"><button class="b s" id="prep">Préparer l'ancre</button></div>
+    <div id="prepres" class="hid"><pre id="meta"></pre>
+      <p class="mut">Envoyez ces métadonnées avec cardano-cli (voir le README), puis collez le hash de la transaction.</p>
+      <div class="row"><label style="flex:1">Hash de la transaction (64 caractères hexadécimaux)<input id="txin" class="m"></label><button class="b s" id="txsave">Enregistrer l'ancre</button></div></div>
+  </details>
+
+  <h2 style="margin-top:22px">3. Ancres enregistrées et contrôle</h2>
+  <div class="t" id="anch"></div>
+  <div id="ares" class="box hid"></div>
+</section>
+
+<section id="p-lim" class="card hid">
+  <h2>Limites connues</h2>
+  <ul class="lim">
+    <li><b>La vérité de la saisie.</b> Le registre prouve qu'une ligne n'a pas été modifiée après son ancrage, pas qu'elle était exacte au départ.</li>
+    <li><b>L'horodatage local n'est pas fiable.</b> La date d'une ligne vient de l'horloge de l'appareil. Seule la date de la transaction d'ancrage fait foi.</li>
+    <li><b>Une ligne n'est protégée qu'après ancrage.</b> Entre deux ancrages, l'appareil peut être réécrit sans trace.</li>
+    <li><b>Aucun test terrain</b> à Shabunda ni à Lulingu : connectivité, électricité, formation, acceptation restent à étudier.</li>
+    <li><b>Le code Cardano n'a pas été testé sur un vrai portefeuille dans la documentation de ce dépôt</b> : validez-le vous-même sur Preprod avant toute présentation.</li>
+    <li><b>Confidentialité.</b> Le stockage du navigateur n'est pas chiffré. Pas de données de patient.</li>
+  </ul>
+</section>
+</main>
+<footer><div class="w">Prototype pédagogique. Rédigé avec l'aide d'un outil d'intelligence artificielle ; la conception, les tests et les conclusions relèvent de l'équipe.</div></footer>
+
+<script>
+(function(){
+"use strict";
+/* ============ SHA-256 (hors ligne, sans dépendance) ============ */
+var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(s){
+  var b=new TextEncoder().encode(s),n=b.length,w=new Array(64),i,j,m=[];
+  for(i=0;i<n;i++)m[i>>2]|=b[i]<<(24-(i%4)*8);
+  m[n>>2]|=0x80<<(24-(n%4)*8);m[(((n+8)>>6)+1)*16-1]=n*8;
+  for(i=0;i<m.length;i++)if(m[i]===undefined)m[i]=0;
+  var h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  for(i=0;i<m.length;i+=16){
+    var a=h.slice();
+    for(j=0;j<64;j++){
+      if(j<16)w[j]=m[i+j]|0;else{var x=w[j-15],y=w[j-2];
+        w[j]=(w[j-16]+(((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3))+w[j-7]+(((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10)))|0}
+      var e=a[4],t1=(a[7]+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&a[5])^(~e&a[6]))+K[j]+w[j])|0;
+      var q=a[0],t2=((((q>>>2)|(q<<30))^((q>>>13)|(q<<19))^((q>>>22)|(q<<10)))+((q&a[1])^(q&a[2])^(a[1]&a[2])))|0;
+      a=[(t1+t2)|0,a[0],a[1],a[2],(a[3]+t1)|0,a[4],a[5],a[6]];
+    }
+    for(j=0;j<8;j++)h[j]=(h[j]+a[j])|0;
+  }
+  return h.map(function(v){return('00000000'+(v>>>0).toString(16)).slice(-8)}).join('');
+}
+
+/* ============ Utilitaires ============ */
+var $=function(i){return document.getElementById(i)};
+function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
+var HEX=/^[0-9a-f]{64}$/,Z='0'.repeat(64);
+var SIGN={R:1,S:-1,P:-1,A:1},LBL={R:'Réception',S:'Sortie',P:'Perte/péremption',A:'Ajustement'};
+function nrm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
+function ld(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+var load=function(){return ld('tracemed.v2')},save=function(a){localStorage.setItem('tracemed.v2',JSON.stringify(a))};
+var loadA=function(){return ld('tracemed.anchors.v2')},saveA=function(a){localStorage.setItem('tracemed.anchors.v2',JSON.stringify(a))};
+function dev(){var d=localStorage.getItem('tracemed.dev');if(!d){d='D'+Math.random().toString(36).slice(2,9).toUpperCase();localStorage.setItem('tracemed.dev',d)}return d}
+
+/* ============ Registre : hachage, validation, chaîne ============ */
+function hrec(r){return sha256('rec|'+JSON.stringify([2,r.dev,r.seq,r.t,r.type,r.prod,r.lot,r.exp,r.qte,r.de,r.vers,r.aut,r.note,r.prev]))}
+function leaf(h){return sha256('leaf|'+h)}
+function str(v,max){return typeof v==='string'&&v.length<=max}
+function okRec(r){
+  return r&&typeof r==='object'&&/^[A-Z0-9]{3,12}$/.test(r.dev)&&Number.isInteger(r.seq)&&r.seq>=1&&str(r.t,32)&&/^\d{4}-\d{2}-\d{2}T/.test(r.t)
+   &&SIGN[r.type]!==undefined&&str(r.prod,80)&&r.prod&&str(r.lot,40)&&r.lot&&(r.exp===''||(str(r.exp,10)&&/^\d{4}-\d{2}-\d{2}$/.test(r.exp)))
+   &&Number.isInteger(r.qte)&&r.qte!==0&&Math.abs(r.qte)<=1e9&&(r.type==='A'||r.qte>0)&&str(r.de,80)&&str(r.vers,80)&&str(r.aut,12)&&r.aut&&str(r.note,140)
+   &&typeof r.prev==='string'&&HEX.test(r.prev)&&typeof r.hash==='string'&&HEX.test(r.hash)}
+function add(o,recs){
+  var d=o.dev||dev(),last=recs.filter(function(x){return x.dev===d}).sort(function(a,b){return a.seq-b.seq}).pop();
+  var r={dev:d,seq:last?last.seq+1:1,t:o.t||new Date().toISOString(),type:o.type,prod:o.prod,lot:o.lot,exp:o.exp||'',qte:o.qte,de:o.de||'',vers:o.vers||'',aut:o.aut,note:o.note||'',prev:last?last.hash:Z};
+  r.hash=hrec(r);recs.push(r);return r}
+function verify(recs){
+  var bad=[],by={};
+  recs.forEach(function(r){if(!okRec(r))bad.push({r:{dev:'?',seq:'?',prod:'?'},why:'ligne au format invalide'});else(by[r.dev]=by[r.dev]||[]).push(r)});
+  Object.keys(by).forEach(function(d){
+    var L=by[d].sort(function(a,b){return a.seq-b.seq}),prev=Z;
+    L.forEach(function(r,i){
+      if(r.seq!==i+1)bad.push({r:r,why:'numéro de séquence manquant ou en double'});
+      else if(r.prev!==prev)bad.push({r:r,why:'lien avec la ligne précédente rompu'});
+      else if(hrec(r)!==r.hash)bad.push({r:r,why:'contenu modifié (empreinte différente)'});
+      prev=r.hash})});
+  return bad}
+
+/* ============ Merkle (séparation feuille/nœud, nœud impair remonté tel quel) ============ */
+function root(leaves){
+  var L=leaves.slice().sort();if(!L.length)return'';
+  while(L.length>1){var N=[];for(var i=0;i<L.length;i+=2)N.push(i+1<L.length?sha256('node|'+L[i]+L[i+1]):L[i]);L=N}
+  return L[0]}
+function curLeaves(recs){return recs.map(function(r){return leaf(hrec(r))})} /* recalculées : toute modification change la racine */
+window.__t={sha256:sha256,verify:verify,root:root,add:add,curLeaves:curLeaves};
+
+/* ============ Onglets ============ */
+var TABS=[['saisir','Saisir'],['stock','Stock'],['reg','Registre'],['int','Intégrité & Cardano'],['lim','Limites']];
+function show(id){TABS.forEach(function(t){$('p-'+t[0]).classList.toggle('hid',t[0]!==id)});
+  [].forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.t===id);b.setAttribute('aria-selected',b.dataset.t===id)});
+  if(id==='stock')rStock();if(id==='reg')rReg();if(id==='int'){rAnch();fillW()}}
+$('tabs').innerHTML=TABS.map(function(t){return'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
+$('tabs').addEventListener('click',function(e){if(e.target.dataset.t)show(e.target.dataset.t)});
+
+/* ============ Stock ============ */
+function stockMap(recs){
+  var S={};recs.forEach(function(r){var k=nrm(r.prod)+'||'+nrm(r.lot),s=S[k]=S[k]||{prod:r.prod,lot:r.lot,exp:'',q:0,exps:{}};
+    s.q+=r.type==='A'?r.qte:SIGN[r.type]*r.qte;if(r.exp){s.exp=r.exp;s.exps[r.exp]=1}});return S}
+function rStock(){
+  var S=stockMap(load()),today=new Date();today.setHours(0,0,0,0);
+  var rows=Object.keys(S).map(function(k){return S[k]}).sort(function(a,b){return a.prod.localeCompare(b.prod)});
+  if(!rows.length){$('stock').innerHTML='<p class="mut">Aucun mouvement enregistré.</p>';return}
+  $('stock').innerHTML='<table><tr><th>Produit</th><th>Lot</th><th>Péremption</th><th>Stock</th><th>Alerte</th></tr>'+rows.map(function(s){
+    var a='<span class="tag ok">OK</span>';
+    if(Object.keys(s.exps).length>1)a='<span class="tag bd">Dates de péremption incohérentes pour ce lot</span>';
+    else if(s.q<0)a='<span class="tag bd">Stock négatif : anomalie</span>';
+    else if(s.q>0&&s.exp){var d=Math.round((new Date(s.exp+'T00:00:00')-today)/864e5);
+      if(d<0)a='<span class="tag bd">Périmé en stock</span>';else if(d<=90)a='<span class="tag wn">Expire dans '+d+' j</span>'}
+    return'<tr><td>'+esc(s.prod)+'</td><td>'+esc(s.lot)+'</td><td>'+esc(s.exp||'—')+'</td><td><b>'+esc(s.q)+'</b></td><td>'+a+'</td></tr>'}).join('')+'</table>'}
+function rReg(){
+  var recs=load().slice().sort(function(a,b){return b.t<a.t?-1:1}).filter(okRec);
+  if(!recs.length){$('reg').innerHTML='<p class="mut">Registre vide.</p>';return}
+  $('reg').innerHTML='<table><tr><th>Appareil · n°</th><th>Date (horloge locale)</th><th>Type</th><th>Produit</th><th>Lot</th><th>Qté</th><th>Agent</th><th>Empreinte</th></tr>'+recs.map(function(r){
+    return'<tr><td>'+esc(r.dev)+' · '+esc(r.seq)+'</td><td>'+esc(r.t.slice(0,16).replace('T',' '))+'</td><td>'+esc(LBL[r.type])+'</td><td>'+esc(r.prod)+'</td><td>'+esc(r.lot)+'</td><td>'+esc(r.qte)+'</td><td>'+esc(r.aut)+'</td><td class="m">'+esc(r.hash.slice(0,12))+'…</td></tr>'}).join('')+'</table>'}
+
+/* ============ Saisie ============ */
+$('f').addEventListener('submit',function(e){e.preventDefault();
+  var recs=load(),q=Number($('qte').value),ty=$('type').value,msg=$('msg');msg.style.color='var(--bad)';
+  if(!Number.isInteger(q)||q===0){msg.textContent='La quantité doit être un entier différent de zéro.';return}
+  if(ty!=='A'&&q<0){msg.textContent='Utilisez « Ajustement » pour une quantité négative.';return}
+  var o={type:ty,prod:$('prod').value.trim(),lot:$('lot').value.trim(),exp:$('exp').value,qte:q,de:$('de').value.trim(),vers:$('vers').value.trim(),aut:$('aut').value.trim(),note:$('note').value.trim()};
+  if(!o.prod||!o.lot||!o.aut){msg.textContent='Produit, lot et code agent sont obligatoires.';return}
+  if(ty==='S'||ty==='P'){var s=stockMap(recs)[nrm(o.prod)+'||'+nrm(o.lot)],dispo=s?s.q:0;
+    if(q>dispo&&!confirm('Stock disponible pour ce lot : '+dispo+'. Cette sortie le rend négatif. L\'enregistrer quand même ?'))return}
+  add(o,recs);save(recs);msg.style.color='var(--ok)';msg.textContent='Ligne ajoutée et chaînée ('+recs.length+' au total).';$('qte').value='';$('note').value=''});
+
+$('demoBtn').addEventListener('click',function(){
+  var recs=load();if(recs.length&&!confirm('Ajouter des lignes fictives à un registre qui contient déjà des données ?'))return;
+  var d=new Date(),f=function(n){var x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)},t=function(n){var x=new Date(d);x.setDate(x.getDate()-n);return x.toISOString()};
+  [['R','SRO (sachet)','LOT-A1',f(400),500,'Centrale (fictive)','Zone de santé (fictive)',12],['S','SRO (sachet)','LOT-A1',f(400),120,'Zone de santé (fictive)','Centre A (fictif)',9],
+   ['S','SRO (sachet)','LOT-A1',f(400),90,'Zone de santé (fictive)','Centre B (fictif)',6],['R','Amoxicilline 500 mg (boîte)','LOT-B7',f(60),200,'Centrale (fictive)','Zone de santé (fictive)',10],
+   ['S','Amoxicilline 500 mg (boîte)','LOT-B7',f(60),80,'Zone de santé (fictive)','Centre A (fictif)',5],['R','Ringer lactate 500 ml','LOT-C3',f(-10),40,'Partenaire (fictif)','Zone de santé (fictive)',8],
+   ['S','Ringer lactate 500 ml','LOT-C3',f(-10),55,'Zone de santé (fictive)','Centre B (fictif)',3]
+  ].forEach(function(x){add({t:t(x[7]),type:x[0],prod:x[1],lot:x[2],exp:x[3],qte:x[4],de:x[5],vers:x[6],aut:'AG-DEMO',note:'DONNÉE FICTIVE'},recs)});
+  save(recs);$('msg').style.color='var(--ok)';$('msg').textContent='7 lignes fictives ajoutées. Onglet Stock : un lot expire bientôt, un est périmé, un stock est négatif.'});
+
+/* ============ Intégrité locale ============ */
+$('vf').addEventListener('click',function(){
+  var recs=load(),bad=verify(recs),el=$('vres');el.classList.remove('hid');
+  el.innerHTML=!recs.length?'Registre vide.':bad.length?'<span class="tag bd">Chaîne rompue</span> '+bad.length+' anomalie(s) :<br>'+bad.slice(0,5).map(function(b){return'• '+esc(b.r.dev)+' n°'+esc(b.r.seq)+' ('+esc(b.r.prod)+') : '+esc(b.why)}).join('<br>')
+   :'<span class="tag ok">Chaîne cohérente</span> '+recs.length+' ligne(s). Attention : cela ne prouve pas l\'absence de réécriture complète ni de suppression des dernières lignes. Utilisez le contrôle d\'ancre (section 3).'});
+$('tamper').addEventListener('click',function(){var recs=load();if(!recs.length){alert('Chargez d\'abord des données fictives.');return}
+  recs[0].qte=recs[0].qte+1000;save(recs);alert('Quantité de la première ligne modifiée sans recalcul. Lancez « Vérifier la chaîne », puis le contrôle d\'une ancre.')});
+$('del').addEventListener('click',function(){var recs=load();if(!recs.length){alert('Chargez d\'abord des données fictives.');return}
+  recs.pop();save(recs);alert('La dernière ligne a été supprimée. « Vérifier la chaîne » restera cohérente : seul le contrôle d\'une ancre détecte la suppression.')});
+
+/* ============ Ancres ============ */
+function snapshot(){var recs=load(),lv=curLeaves(recs);return{t:new Date().toISOString(),n:recs.length,root:root(lv),leaves:lv}}
+function okAnchor(a){return a&&HEX.test(a.root||'')&&(a.tx===''||HEX.test(a.tx||''))&&Number.isInteger(a.n)&&Array.isArray(a.leaves)&&a.leaves.length===a.n&&a.leaves.length<=20000
+  &&a.leaves.every(function(x){return typeof x==='string'&&HEX.test(x)})&&root(a.leaves)===a.root&&str(a.t,32)}
+function metaFor(s){return{"674":{"msg":["TraceMed v2 n="+s.n,s.root]}}}
+var short=function(h){return h?esc(h.slice(0,10))+'…':'—'};
+function rAnch(){
+  var A=loadA();
+  $('anch').innerHTML=!A.length?'<p class="mut">Aucune ancre enregistrée.</p>':'<table><tr><th>Date</th><th>Lignes</th><th>Racine</th><th>Transaction</th><th>Actions</th></tr>'+A.map(function(a,i){
+    return'<tr><td>'+esc(a.t.slice(0,16).replace('T',' '))+'</td><td>'+esc(a.n)+'</td><td class="m">'+short(a.root)+'</td><td class="m">'+(a.tx?'<a href="https://preprod.cardanoscan.io/transaction/'+esc(a.tx)+'" target="_blank" rel="noopener">'+short(a.tx)+'</a>':'—')+'</td>'
+     +'<td><button class="b s sm" data-a="ctl" data-i="'+i+'">Contrôler le registre</button> <button class="b s sm" data-a="chain" data-i="'+i+'">Vérifier sur la chaîne</button></td></tr>'}).join('')+'</table>'}
+function note(html){var el=$('ares');el.classList.remove('hid');el.innerHTML=html}
+$('anch').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=loadA()[+b.dataset.i];if(!a)return;
+  if(b.dataset.a==='ctl'){
+    var cur=curLeaves(load()),set={};cur.forEach(function(x){set[x]=1});var aset={};a.leaves.forEach(function(x){aset[x]=1});
+    var miss=a.leaves.filter(function(x){return!set[x]}).length,added=cur.filter(function(x){return!aset[x]}).length;
+    note(miss?'<span class="tag bd">Altération détectée</span> '+miss+' ligne(s) ancrée(s) sur '+a.n+' sont absentes ou ont été modifiées depuis l\'ancrage.':'<span class="tag ok">Conforme</span> Les '+a.n+' lignes ancrées sont toutes présentes et inchangées. '+added+' ligne(s) ajoutée(s) depuis.')}
+  else chainCheck(a)});
+async function chainCheck(a){
+  var key=$('bfkey').value.trim();if(!a.tx){note('Aucune transaction associée à cette ancre.');return}
+  if(!key){note('Saisissez votre clé Blockfrost Preprod pour lire la chaîne.');return}
+  note('Lecture de la chaîne…');
+  try{var r=await fetch(BF+'/txs/'+a.tx+'/metadata',{headers:{project_id:key}});
+    if(r.status===404){note('<span class="tag wn">Introuvable</span> Transaction inconnue ou pas encore confirmée. Réessayez dans une minute.');return}
+    if(!r.ok){note('<span class="tag bd">Erreur</span> Blockfrost a répondu '+esc(r.status)+'. Clé invalide ou limite atteinte.');return}
+    var j=await r.json(),m=j.filter(function(x){return String(x.label)==='674'})[0],msg=m&&m.json_metadata&&m.json_metadata.msg,onchain=Array.isArray(msg)?String(msg[1]||'').toLowerCase():'';
+    note(onchain===a.root?'<span class="tag ok">Confirmé sur Cardano Preprod</span> La racine enregistrée dans la transaction est identique à celle de l\'ancre.':'<span class="tag bd">Différence</span> La racine lue sur la chaîne ne correspond pas à l\'ancre locale.')
+  }catch(x){note('<span class="tag bd">Erreur réseau</span> '+esc(x.message||x))}}
+
+/* ============ Cardano : portefeuille CIP-30, Lucid, Blockfrost (Preprod) ============ */
+var LUCID_URL='https://unpkg.com/lucid-cardano@0.10.7/web/mod.js',BF='https://cardano-preprod.blockfrost.io/api/v0',walletApi=null,lucidMod=null;
+window.__t.cfg={get LUCID_URL(){return LUCID_URL}};
+function cst(h,c){var el=$('cstat');el.style.color=c||'var(--mut)';el.textContent=h}
+function fillW(){var c=window.cardano||{},n=Object.keys(c).filter(function(k){return c[k]&&typeof c[k].enable==='function'});
+  $('wsel').innerHTML=n.length?n.map(function(k){return'<option value="'+esc(k)+'">'+esc(c[k].name||k)+'</option>'}).join(''):'<option value="">Aucun portefeuille détecté</option>'}
+$('wcon').addEventListener('click',async function(){
+  var n=$('wsel').value;if(!n){cst('Aucun portefeuille CIP-30 détecté (Lace, Eternl, etc.). Utilisez le mode manuel.','var(--bad)');return}
+  try{var api=await window.cardano[n].enable(),net=await api.getNetworkId();
+    if(net!==0){walletApi=null;cst('Refusé : ce portefeuille est sur le réseau principal (mainnet). Passez-le sur Preprod.','var(--bad)');return}
+    walletApi=api;cst('Portefeuille connecté (réseau de test). Vérifiez dans le portefeuille qu\'il est bien sur Preprod.','var(--ok)')}
+  catch(x){walletApi=null;cst('Connexion refusée ou impossible : '+(x&&x.message||x),'var(--bad)')}});
+$('anchor').addEventListener('click',async function(){
+  var btn=this,key=$('bfkey').value.trim(),s=snapshot();
+  if(!s.n){cst('Registre vide : rien à ancrer.','var(--bad)');return}
+  if(verify(load()).length){cst('Ancrage refusé : la chaîne locale est rompue. Corrigez ou réinitialisez avant d\'ancrer.','var(--bad)');return}
+  if(!walletApi){cst('Connectez d\'abord un portefeuille (réseau de test).','var(--bad)');return}
+  if(!key){cst('Saisissez une clé Blockfrost Preprod (gratuite, réseau de test uniquement).','var(--bad)');return}
+  if(!confirm('Ancrer '+s.n+' ligne(s) sur Cardano Preprod ?\nRacine : '+s.root.slice(0,16)+'…\nCoût : quelques centièmes d\'ADA de test.'))return;
+  btn.disabled=true;cst('Chargement de la bibliothèque et construction de la transaction…');
+  try{
+    lucidMod=lucidMod||await import(LUCID_URL);
+    var lucid=await lucidMod.Lucid.new(new lucidMod.Blockfrost(BF,key),'Preprod');lucid.selectWallet(walletApi);
+    var addr=await lucid.wallet.address();
+    var tx=await lucid.newTx().payToAddress(addr,{lovelace:1500000n}).attachMetadata(674,metaFor(s)["674"]).complete();
+    cst('Signez la transaction dans votre portefeuille…');
+    var signed=await tx.sign().complete(),hash=await signed.submit();
+    var A=loadA();A.push({t:s.t,n:s.n,root:s.root,leaves:s.leaves,tx:hash});saveA(A);rAnch();
+    cst('Transaction envoyée : '+hash+'. Attendez sa confirmation (environ une minute), puis cliquez « Vérifier sur la chaîne ».','var(--ok)')
+  }catch(x){cst('Échec de l\'ancrage : '+(x&&x.message||x)+'. Le mode manuel reste disponible.','var(--bad)')}
+  btn.disabled=false});
+
+/* Mode manuel */
+var pending=null;
+$('prep').addEventListener('click',function(){var s=snapshot();if(!s.n){alert('Registre vide.');return}pending=s;
+  $('prepres').classList.remove('hid');$('meta').textContent=JSON.stringify(metaFor(s),null,2)});
+$('txsave').addEventListener('click',function(){var h=$('txin').value.trim().toLowerCase();
+  if(!pending){alert('Cliquez d\'abord sur « Préparer l\'ancre ».');return}
+  if(!HEX.test(h)){alert('Hash invalide : 64 caractères hexadécimaux attendus.');return}
+  var A=loadA();A.push({t:pending.t,n:pending.n,root:pending.root,leaves:pending.leaves,tx:h});saveA(A);pending=null;$('txin').value='';rAnch();alert('Ancre enregistrée.')});
+
+/* ============ Export / import sécurisés ============ */
+$('exp-json').addEventListener('click',function(){var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,records:load(),anchors:loadA()},null,1)],{type:'application/json'}));a.download='tracemed-registre.json';a.click()});
+$('imp').addEventListener('change',function(e){
+  var f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6){alert('Fichier trop volumineux.');return}
+  var rd=new FileReader();rd.onload=function(){
+    try{var j=JSON.parse(rd.result),inc=Array.isArray(j)?j:(j&&j.records),inA=(j&&j.anchors)||[];
+      if(!Array.isArray(inc)||!Array.isArray(inA))throw 0;
+      var cur=load(),seen={};cur.forEach(function(r){seen[r.hash]=1});var merged=cur.slice(),n=0;
+      inc.forEach(function(r){if(!okRec(r))throw 'ligne invalide';if(!seen[r.hash]){seen[r.hash]=1;merged.push(r);n++}});
+      var bad=verify(merged);if(bad.length){alert('Import refusé : le fichier est incohérent avec le registre local ('+esc(bad[0].why)+'). Rien n\'a été modifié.');return}
+      var A=loadA(),ts={};A.forEach(function(a){ts[a.root+a.tx]=1});var na=0;
+      inA.forEach(function(a){if(okAnchor(a)&&!ts[a.root+a.tx]){A.push({t:a.t,n:a.n,root:a.root,leaves:a.leaves,tx:a.tx});na++}});
+      save(merged);saveA(A);alert(n+' ligne(s) et '+na+' ancre(s) importée(s) après validation.');rReg();rAnch()}
+    catch(x){alert('Fichier invalide ou non conforme : import refusé.')}};rd.readAsText(f)});
+$('clear').addEventListener('click',function(){if(confirm('Effacer le registre ET les ancres locales de ce navigateur ? Exportez d\'abord.')){save([]);saveA([]);rReg();rAnch()}});
+
+show('saisir');
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){})}
+})();
+</script>
+</body>
+</html>
