@@ -3,12 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TraceMed v2 — registre de stock vérifiable ancré sur Cardano (Preprod)</title>
+<title>TraceMed — traçabilité des médicaments vérifiable, ancrée sur Cardano</title>
 <meta name="description" content="Prototype de recherche : registre de stock hors ligne, racine de Merkle ancrée sur le testnet Cardano Preprod. Données fictives uniquement.">
+<link rel="icon" href="assets/logo-genderchain-round.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14212B;--bg:#F4F6F5;--card:#fff;--line:#D8DFDC;--mut:#5C6B66;--brand:#0B6E5C;--brand2:#084F42;--warn:#B45309;--bad:#B3261E;--ok:#16794C}
+:root{/* PALETTE : à aligner sur le :root de css/style.css de GenderChain */--ink:#1A1033;--bg:#F6F3FB;--card:#fff;--line:#E1D9F0;--mut:#5E5578;--brand:#7C3AED;--brand2:#5B21B6;--accent:#E11D8A;--warn:#B45309;--bad:#B3261E;--ok:#157347}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
 .w{max-width:980px;margin:0 auto;padding:0 16px}
 header{background:var(--ink);color:#fff;padding:18px 0}header h1{font-size:1.35rem}header p{color:#b9c7c1;font-size:.88rem}
 .demo{background:#FFF4D6;border-bottom:2px solid #E0B100;padding:9px 0;font-size:.85rem}
@@ -34,13 +38,52 @@ pre{background:#101820;color:#d7f5ea;padding:12px;border-radius:8px;overflow:aut
 .lim li{margin:6px 0 6px 18px;color:#33423c}.hid{display:none}.mut{color:var(--mut);font-size:.88rem}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:.9rem}
 footer{padding:20px 0 40px;color:var(--mut);font-size:.8rem}
+
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:200}
+h1,h2,h3,h4,.brand{font-family:'Space Grotesk',Inter,sans-serif}.pl{font:500 .72rem 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.topnav{position:sticky;top:0;z-index:100;background:rgba(26,16,51,.93);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.1)}
+.topnav .w{display:flex;align-items:center;gap:22px;height:64px}.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:1.15rem;margin-right:auto;text-decoration:none}.brand img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.nl{display:flex;gap:20px;font-size:.9rem;font-weight:500}.nl a{color:#dcd3f2;text-decoration:none}.nl a:hover{color:#fff}.cta{background:var(--accent);color:#fff;padding:9px 18px;border-radius:99px;font-weight:700;font-size:.85rem;text-decoration:none}
+@media(max-width:760px){.nl{display:none}}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 20% -10%,#3b1a74 0%,#1a1033 55%,#0f0820 100%);color:#fff;padding:84px 0 92px}
+.chain-line{position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,rgba(225,29,138,.6),rgba(124,58,237,.6),transparent)}
+.chain-node{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px rgba(225,29,138,.2);animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.7}}
+.hero .in{position:relative}.badge{display:inline-block;font:500 .75rem 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#f9a8d4;border:1px solid rgba(249,168,212,.4);padding:6px 12px;border-radius:99px;margin-bottom:18px}
+.hero h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.1;max-width:19ch;margin-bottom:16px}.hero h1 em{font-style:normal;color:#f472b6}.lede{max-width:58ch;color:#d6cdee;margin-bottom:26px}
+.btn2{display:inline-flex;align-items:center;padding:12px 24px;border-radius:99px;font-weight:700;font-size:.92rem;margin:0 10px 10px 0;text-decoration:none}.btn2.p{background:var(--accent);color:#fff}.btn2.g{border:1.5px solid rgba(255,255,255,.35);color:#fff}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.pc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}.pc h3{margin:8px 0;font-size:1.1rem}.pc p{color:var(--mut);font-size:.92rem}
+#demo{padding-top:30px}
+.nlc{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;align-items:start}@media(max-width:760px){.nlc{grid-template-columns:1fr}}.nlr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.small{font-size:.75rem;color:var(--mut);margin-top:8px}
+.foot{background:#12092a;color:#cfc6e8;padding:48px 0 20px;margin-top:20px}.fg{display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:30px}@media(max-width:760px){.fg{grid-template-columns:1fr}}
+.foot h4{color:#fff;font-size:.85rem;margin-bottom:10px}.foot ul{list-style:none}.foot li{margin:7px 0}.foot a{color:#cfc6e8;text-decoration:none}.foot a:hover{color:#fff}.flogo{width:54px;height:54px;border-radius:50%;margin-bottom:12px}
+.credit{display:flex;gap:12px;align-items:center;font-size:.85rem;margin:6px 0 12px}.credit img,.credit .ph{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:700}
+.soc{display:flex;gap:10px}.soc a{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);display:grid;place-items:center}.soc svg{width:18px;height:18px}
+.copy{border-top:1px solid rgba(255,255,255,.12);margin-top:28px;padding-top:16px;font-size:.78rem;color:#a99fca}
+.cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:300;max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 20px 50px rgba(26,16,51,.35);font-size:.85rem}
+.cookie[hidden],.cmore[hidden]{display:none}.cmore ul{margin:8px 0 0 18px;color:var(--mut)}.ca{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+@media(prefers-reduced-motion:reduce){.chain-node{animation:none}}
 </style>
 </head>
 <body>
-<header><div class="w"><h1>TraceMed v2</h1><p>Registre de stock vérifiable, ancré sur le testnet Cardano Preprod — prototype de recherche</p></div></header>
+<a class="skip" href="#demo">Aller à la démonstration</a>
+<nav class="topnav"><div class="w">
+  <a href="#top" class="brand" aria-label="Accueil TraceMed"><img src="assets/logo-genderchain-round.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'lg',textContent:'TM',style:'width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#E11D8A,#7C3AED);font-size:.8rem'}))">TraceMed</a>
+  <div class="nl"><a href="#projet">Le projet</a><a href="#demo">Démonstration</a><a href="#newsletter">Newsletter</a></div>
+  <a class="cta" href="mailto:genderchaindrc@gmail.com?subject=TraceMed%20-%20prototype">Nous contacter</a>
+</div></nav>
+<section class="hero" id="top"><div class="chain-line"></div><span class="chain-node" style="left:12%"></span><span class="chain-node" style="left:38%"></span><span class="chain-node" style="left:64%"></span><span class="chain-node" style="left:90%"></span>
+ <div class="w in"><span class="badge">RDC · SHABUNDA · LULINGU</span>
+  <h1>Savoir où sont les médicaments, et pouvoir <em>le vérifier</em>.</h1>
+  <p class="lede">TraceMed est un prototype de recherche : un registre de stock qui fonctionne hors ligne, dont une simple empreinte est inscrite sur la blockchain Cardano pour permettre un audit indépendant. Il illustre une hypothèse. Il ne prétend pas qu'une blockchain soit la solution.</p>
+  <a class="btn2 p" href="#demo">Essayer la démonstration</a><a class="btn2 g" href="#projet">Comprendre le projet</a></div></section>
+<section class="w" id="projet" style="padding-top:44px"><div class="three">
+ <div class="pc"><span class="pl">Le problème</span><h3>Peu de visibilité sur les stocks</h3><p>Dans les zones de santé enclavées, les produits arrivent par des voies longues et coûteuses, et l'information sur les commandes et les stocks circule mal entre les acteurs.</p></div>
+ <div class="pc"><span class="pl">L'hypothèse</span><h3>Ancrer une empreinte, pas des données</h3><p>Les données restent sur l'appareil. Seule une empreinte de 64 caractères, qui change si une ligne change, est inscrite périodiquement sur Cardano.</p></div>
+ <div class="pc"><span class="pl">Ce que la démo montre</span><h3>Et ce qu'elle ne prouve pas</h3><p>Elle montre la détection d'une modification ou d'une suppression. Elle ne prouve pas que la saisie soit exacte, ni que le système fonctionne sur le terrain.</p></div></div></section>
 <div class="demo"><div class="w"><b>Prototype de démonstration, réseau de TEST uniquement.</b> Données stockées dans ce navigateur. N'y saisissez <b>aucune donnée réelle</b> de stock, d'organisation ou de patient. Ne connectez jamais un portefeuille du réseau principal (mainnet) : il sera refusé.</div></div>
 
-<main class="w">
+<main class="w" id="demo">
 <nav id="tabs" role="tablist"></nav>
 
 <section id="p-saisir" class="card">
@@ -106,7 +149,31 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:.8rem}
   </ul>
 </section>
 </main>
-<footer><div class="w">Prototype pédagogique. Rédigé avec l'aide d'un outil d'intelligence artificielle ; la conception, les tests et les conclusions relèvent de l'équipe.</div></footer>
+<section class="w" id="newsletter" style="padding:10px 16px 30px"><div class="card nlc">
+ <div><span class="pl">Newsletter</span><h2>Suivre le projet</h2><p class="mut">Recevez les avancées de la recherche, les résultats des essais sur le terrain et les prochaines étapes.</p></div>
+ <form id="nlForm" action="https://formspree.io/f/mojgqngk" method="POST" novalidate>
+  <input type="hidden" name="_subject" value="Nouvelle inscription — prototype TraceMed"><input type="hidden" name="source" value="tracemed">
+  <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <div class="nlr"><input type="text" name="Nom" placeholder="Nom" required maxlength="80" aria-label="Nom"><input type="email" name="Email" placeholder="Email" required maxlength="120" aria-label="Email"></div>
+  <button class="b" type="submit">Inscrivez-vous</button>
+  <p class="small">* Votre adresse de messagerie est uniquement utilisée pour vous envoyer les lettres d'information de ce projet. Vous pouvez à tout moment demander votre désabonnement en écrivant à genderchaindrc@gmail.com.</p><p id="nlStatus" class="small" role="status"></p></form></div></section>
+
+<footer class="foot"><div class="w fg">
+ <div><img class="flogo" src="assets/logo-genderchain-round.jpg" alt="" onerror="this.style.display='none'">
+  <div class="credit"><img src="assets/team-abel.jpg" alt="Imara Kabiona Abel" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'IK'}))"><span><strong>Imara Kabiona Abel</strong><br>Conception &amp; développement du prototype</span></div>
+  <div class="soc" aria-label="Réseaux">
+   <a href="https://www.facebook.com/imarakabionaabel" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.2h2.4l.4-2.8h-2.8V9.1c0-.8.2-1.4 1.4-1.4h1.5V5.2C15.9 5.1 15 5 14 5c-2.2 0-3.6 1.3-3.6 3.7v2.3H8v2.8h2.4V21z"/></svg></a>
+   <a href="https://x.com/GenderChain" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 5.9c-.7.3-1.5.6-2.3.7a4 4 0 0 0 1.7-2.2c-.8.5-1.7.8-2.6 1a4 4 0 0 0-6.9 3.6A11.3 11.3 0 0 1 3 4.9a4 4 0 0 0 1.2 5.3c-.6 0-1.2-.2-1.7-.5v.1a4 4 0 0 0 3.2 3.9c-.6.2-1.2.2-1.7.1a4 4 0 0 0 3.7 2.8A8 8 0 0 1 2 18.6a11.3 11.3 0 0 0 6.1 1.8c7.3 0 11.3-6.1 11.3-11.3v-.5c.8-.6 1.4-1.3 1.9-2.1-.7.3-1.5.5-2.3.6Z"/></svg></a>
+   <a href="https://www.linkedin.com/in/imara-kabiona-abel" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2 3.77-2 4.03 0 4.78 2.6 4.78 6V21h-4v-5.3c0-1.27-.02-2.9-1.77-2.9-1.78 0-2.05 1.38-2.05 2.8V21H9z"/></svg></a>
+   <a href="https://chat.whatsapp.com/Bly9EqFzgAgBTYxH9DH9Xu" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20l1.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg></a></div></div>
+ <div><h4>Plan du site</h4><ul><li><a href="#top">Accueil</a></li><li><a href="#projet">Le projet</a></li><li><a href="#demo">Démonstration</a></li><li><a href="#newsletter">Newsletter</a></li></ul></div>
+ <div><h4>Autres réalisations d'Imara Kabiona Abel</h4><ul><li><a href="https://genderchain.africa/" target="_blank" rel="noopener">GenderChain RDC</a></li><li><a href="https://lkb.dpdns.org/" target="_blank" rel="noopener">ETS LKB Company</a></li><li><a href="https://portfolio.lkb.dpdns.org/" target="_blank" rel="noopener">Portfolio</a></li><li><a href="https://imara-kabiona-abel.github.io/ISMGL/" target="_blank" rel="noopener">ISMGL Goma</a></li></ul></div></div>
+ <div class="w"><p class="copy">© 2026 TraceMed — prototype de recherche, concours Cardano Impact DRC. Rédigé avec l'aide d'un outil d'intelligence artificielle ; la conception, les tests et les conclusions relèvent de l'équipe.</p></div></footer>
+
+<div class="cookie" id="cookieBanner" role="dialog" aria-label="Information sur le stockage" hidden>
+ <p>Ce prototype utilise uniquement un stockage technique dans votre navigateur : vos données de démonstration, votre choix de ce bandeau et, si vous le saisissez, rien d'autre. Aucun cookie publicitaire, aucun traceur tiers, aucune mesure d'audience.</p>
+ <div id="cookieMore" class="cmore" hidden><ul><li>Registre et ancres de démonstration : stockés sur cet appareil uniquement.</li><li>Clé d'un fournisseur de blockchain : jamais enregistrée, conservée le temps de la session.</li><li>Newsletter : le nom et l'e-mail saisis sont envoyés au service Formspree.</li><li>Polices : chargées depuis Google Fonts.</li></ul></div>
+ <div class="ca"><button class="b s sm" id="cookieDetails" type="button">En savoir plus</button><button class="b sm" id="cookieAccept" type="button">J'ai compris</button></div></div>
 
 <script>
 (function(){
@@ -326,6 +393,27 @@ $('clear').addEventListener('click',function(){if(confirm('Effacer le registre E
 
 show('saisir');
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){})}
+})();
+</script>
+<script>
+(function(){
+"use strict";
+/* Bandeau de stockage */
+var cb=document.getElementById('cookieBanner');
+try{if(!localStorage.getItem('tm_notice'))cb.hidden=false}catch(e){cb.hidden=false}
+document.getElementById('cookieAccept').addEventListener('click',function(){try{localStorage.setItem('tm_notice','1')}catch(e){}cb.hidden=true});
+document.getElementById('cookieDetails').addEventListener('click',function(){var m=document.getElementById('cookieMore');m.hidden=!m.hidden;this.textContent=m.hidden?'En savoir plus':'Réduire'});
+/* Newsletter (Formspree) */
+var f=document.getElementById('nlForm'),st=document.getElementById('nlStatus');
+f.addEventListener('submit',async function(e){e.preventDefault();
+  var n=f.Nom.value.trim(),m=f.Email.value.trim();st.style.color='var(--bad)';
+  if(n.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){st.textContent='Veuillez saisir votre nom et une adresse e-mail valide.';return}
+  if(f._gotcha.value){return}
+  var btn=f.querySelector('button');btn.disabled=true;st.style.color='var(--mut)';st.textContent='Envoi en cours…';
+  try{var r=await fetch(f.action,{method:'POST',body:new FormData(f),headers:{Accept:'application/json'}});
+    if(r.ok){st.style.color='var(--ok)';st.textContent='Merci, votre inscription est enregistrée.';f.reset()}else{st.style.color='var(--bad)';st.textContent='L\'envoi a échoué. Réessayez ou écrivez-nous.'}}
+  catch(x){st.style.color='var(--bad)';st.textContent='Connexion impossible. Réessayez plus tard.'}
+  btn.disabled=false});
 })();
 </script>
 </body>
